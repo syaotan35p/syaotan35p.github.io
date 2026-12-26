@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1422">
+<title>フブさんと9個ゾロ目並走【試作】</title>
+<!--
+  カスタマイズ試作 v3（ローカル確認用）。公開サイト・GitHubには未反映。
+  - 背景絵を差し替える場合は CSS の「背景差し替えポイント」コメント箇所を参照。
+  - LocalStorageキーは本番記録を汚さないよう preview 用に分離している。
+  - 「試作デモ」ボタン（演出の強制確認用）は本番マージ時に丸ごと外せる。
+    HTML内の .demo-bar と JS内の DEMO ONLY ブロックを削除すればよい。
+-->
+<style>
+:root{
+  color-scheme:dark;
+  /* ソロライブ衣装寄り: 紺基調＋白＋金の縁取り＋マント色の赤＋水色 */
+  --panel:rgba(17,33,57,.9); --panel-soft:rgba(24,44,74,.85);
+  --line:rgba(216,178,90,.48); --gold:#c39a2e; --gold-dark:#8f6d12; --gold-bright:#f3d27a;
+  --cape:#b3232f; --cape-dark:#7e1622;
+  --text:#eef4ff; --muted:#b9cbe6; --accent:#7fd4ff;
+  --shadow:0 14px 36px rgba(2,8,20,.5);
+
+  /* ===== 背景差し替えポイント =====
+     自分で描いた背景絵を敷く場合は、下の --bg-image を
+       --bg-image:url("background.png");   ← 画像ファイル名（HTMLと同じ場所に置く）
+     のように書き換えるだけ。サイズ・位置は --bg-size / --bg-position で調整。
+     --bg-overlay は絵の上に重ねる色（文字を読みやすくする膜）。不要なら transparent。
+     今は画像なし（none）で、紺グラデーションのみ表示。 */
+  --bg-image:none;
+  --bg-size:cover;
+  --bg-position:center center;
+  --bg-overlay:rgba(6,14,28,.16);
+  --bg-gradient:radial-gradient(ellipse at 50% -15%,#263d61 0%,#142239 42%,#0c1422 80%);
+}
+*{box-sizing:border-box}
+html{min-height:100%;background:#0c1422}
+body{
+  margin:0;min-height:100vh;min-height:100dvh;
+  padding:clamp(12px,3vw,20px);
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;
+  color:var(--text);
+  background:#0c1422;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  position:relative;isolation:isolate;overflow-x:hidden;
+}
+/* 背景レイヤー（差し替えは上のCSS変数で） */
+.bg-layer{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(var(--bg-overlay),var(--bg-overlay)),var(--bg-image),var(--bg-gradient);
+  background-size:cover,var(--bg-size),cover;
+  background-position:center,var(--bg-position),center;
+  background-repeat:no-repeat;
+}
+button,select{font:inherit}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer}
+select{font-size:16px} /* iOSの勝手ズーム防止 */
+button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);outline-offset:3px}
+#app-root{position:relative;z-index:1}
+.app{width:min(100%,1240px);margin:0 auto}
+
+/* ===== ヘッダー ===== */
+.header{text-align:center;margin:2px 0 8px}
+.eyebrow{color:var(--gold-bright);font-size:.76rem;font-weight:800;letter-spacing:.2em;text-transform:uppercase;text-shadow:0 1px 8px rgba(0,0,0,.55)}
+.header h1{font-size:clamp(1.45rem,4vw,2.2rem);letter-spacing:.025em;margin:6px 0 4px;color:#ffffff;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.header .crown{color:var(--gold-bright)}
+.subtitle{color:var(--muted);font-size:.9rem;margin:0;font-weight:600}
+.archive-selector-wrap{text-align:center;margin:8px 0 12px}
+.archive-selector{max-width:100%;min-height:44px;padding:8px 34px 8px 12px;color:var(--text);background:rgba(17,33,57,.92);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(2,8,20,.45)}
+
+/* ===== レイアウト =====
+   PC幅(>=1024px): 左に動画・右に盤面の2カラム（盤面sticky）
+   タブレット/スマホ: 1カラム。スマホ(<=640px)は操作バーを下部固定 */
+.layout{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1024px){
+  .layout{grid-template-columns:minmax(0,1.55fr) minmax(340px,1fr);align-items:start}
+  .col-game{position:sticky;top:16px}
+}
+@media(min-width:641px) and (max-width:1023px){
+  .layout{max-width:780px;margin:0 auto}
+}
+@media(max-width:1023px){
+  /* 1カラム時は動画→カウンター→盤面→履歴の順（盤面を履歴より先に見せる） */
+  .layout{display:flex;flex-direction:column}
+  .layout .col-main{display:contents}
+  .layout .video{order:1}.layout .stats{order:2}.layout .col-game{order:3}.layout .history{order:4}
+}
+.col-main{display:grid;gap:12px;align-content:start;min-width:0}
+.col-game{min-width:0}
+
+.panel{
+  /* 背景絵が入っても文字が読めるよう、半透明の紺＋ぼかし */
+  background:var(--panel);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:20px;
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.14);
+}
+.video{padding:10px}
+.video-frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:13px;background:#081426}
+.video-frame iframe{display:block;width:100%;height:100%;border:0}
+
+/* ===== カウンター帯（縦を圧縮: ラベルと数値を横並びの1行に） ===== */
+.stats{
+  display:grid;grid-template-columns:1.45fr repeat(5,minmax(0,1fr));
+  gap:6px;padding:6px;border-radius:16px;
+}
+.stat{
+  min-width:0;padding:5px 4px;border-radius:11px;
+  display:flex;align-items:baseline;justify-content:center;gap:5px;
+  background:linear-gradient(180deg,rgba(38,62,99,.9),rgba(22,40,68,.9));
+  border:1px solid rgba(150,180,215,.35);
+}
+.stat-label{color:var(--muted);font-size:.72rem;font-weight:700;white-space:nowrap}
+.stat-value{font-size:1.18rem;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text)}
+.stat:first-child .stat-value{color:var(--accent)}
+.stat:first-child{border-color:rgba(216,178,90,.65);background:linear-gradient(180deg,rgba(84,66,24,.85),rgba(52,42,18,.85))}
+
+/* ===== 盤面（丼の器） ===== */
+.game{padding:clamp(14px,3vw,24px);text-align:center;position:relative;overflow:hidden}
+.game::before{ /* マント色＋金のリボン */
+  content:"";position:absolute;top:0;left:0;right:0;height:6px;
+  background:linear-gradient(90deg,var(--cape-dark),var(--cape),var(--gold-bright),var(--cape),var(--cape-dark));
+}
+.game-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:4px 0 10px}
+.game-top-right{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px}
+/* サイコロ表示スイッチ（数字 / 賽の目） */
+.dice-mode-switch{display:inline-flex;padding:3px;gap:3px;border-radius:999px;background:rgba(8,20,38,.85);border:1px solid var(--line)}
+.dice-mode-switch button{min-height:36px;padding:6px 14px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-weight:800;font-size:.85rem}
+.dice-mode-switch button[aria-pressed="true"]{background:linear-gradient(120deg,#ffe28a,var(--gold-bright));color:#3a2a04;box-shadow:0 3px 10px rgba(216,178,90,.4)}
+.section-label{font-size:.82rem;color:var(--gold-bright);font-weight:800;letter-spacing:.14em}
+.status{font-size:.78rem;font-weight:700;color:var(--muted);background:rgba(10,24,44,.75);border:1px solid rgba(150,180,215,.4);border-radius:999px;padding:5px 10px}
+.bowl{
+  width:min(100%,440px);margin:0 auto;padding:clamp(30px,9vw,52px);
+  border-radius:50%/46%;
+  background:
+    radial-gradient(ellipse at 50% 42%,#fffaf0 0%,#f7efdc 55%,#ecd9ae 82%,#d9bf8a 100%);
+  box-shadow:
+    inset 0 10px 26px rgba(120,90,40,.32),
+    inset 0 -14px 30px rgba(120,90,40,.26),
+    0 16px 32px rgba(2,8,20,.55);
+  position:relative;
+}
+.bowl::before{ /* 丼の刷毛目っぽい弧 */
+  content:"";position:absolute;inset:7px;border-radius:50%/46%;
+  border:5px solid transparent;border-top-color:rgba(40,36,32,.5);border-right-color:rgba(40,36,32,.32);
+  transform:rotate(-24deg);pointer-events:none;z-index:0;
+}
+.dice-grid{
+  width:100%;aspect-ratio:1;display:grid;position:relative;
+  grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
+  gap:clamp(8px,2.2vw,14px);z-index:1;
+}
+.die{
+  width:100%;min-width:0;aspect-ratio:1;border-radius:22%;
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  padding:14%;
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:inset 0 2px 6px rgba(255,255,255,.6),inset 0 -8px 14px rgba(0,0,0,.24),0 6px 14px rgba(60,70,40,.35);
+  position:relative;
+  transition:filter .25s ease,opacity .25s ease;
+}
+/* 実際の配信のサイコロ: 青6・赤1・黄1・ピンク1（半透明）。マスの色は固定 */
+.die.c-blue  {background:linear-gradient(145deg,rgba(52,132,255,.92),rgba(13,66,190,.95))}
+.die.c-red   {background:linear-gradient(145deg,rgba(255,84,84,.92),rgba(190,20,36,.95))}
+.die.c-yellow{background:linear-gradient(145deg,rgba(255,210,52,.94),rgba(226,156,8,.96))}
+.die.c-pink  {background:linear-gradient(145deg,rgba(255,142,200,.92),rgba(218,72,156,.95))}
+.die .pip{
+  width:78%;aspect-ratio:1;border-radius:50%;place-self:center;
+  background:radial-gradient(circle at 38% 34%,#ffffff,#e8eef7 70%,#c9d4e6);
+  box-shadow:inset 0 -2px 4px rgba(90,110,150,.45),0 1px 2px rgba(0,0,0,.3);
+  visibility:hidden;
+}
+.die .pip.on{visibility:visible}
+.die.mode-number{display:grid;grid-template-columns:1fr;grid-template-rows:1fr;place-items:center;padding:0}
+.die-number{font-size:clamp(1.9rem,7vw,3rem);font-weight:900;line-height:1;color:#ffffff;text-shadow:0 2px 5px rgba(40,20,0,.55),0 0 2px rgba(40,20,0,.45)}
+.die.highlight .die-number{text-shadow:0 2px 6px rgba(90,10,20,.7),0 0 10px rgba(255,240,190,.8)}
+.die.placeholder{display:grid;place-items:center;color:rgba(90,74,44,.65);font-size:clamp(1.5rem,6vw,2.4rem);font-weight:800;background:linear-gradient(145deg,rgba(255,255,255,.75),rgba(232,218,184,.7));border-color:rgba(150,130,90,.45)}
+/* 停止条件を達成したときだけ、揃ったサイコロが深紅〜金に反転して派手に光る。
+   色だけでなく太い金の縁取り＋拡大でも判別できるようにする */
+.die.highlight{
+  background:linear-gradient(150deg,#ffe066 0%,#ff8a3c 26%,#e01e37 56%,#7e0f22 100%);
+  border:3px solid #ffcf4d;
+  box-shadow:
+    0 0 0 3px rgba(255,207,77,.95),
+    0 0 34px 10px rgba(255,150,40,.75),
+    0 10px 22px rgba(126,15,34,.45),
+    inset 0 2px 8px rgba(255,255,255,.75);
+  z-index:2;
+  animation:highlightPulse .85s ease-in-out infinite alternate;
+}
+.die.highlight .pip{
+  background:radial-gradient(circle at 38% 34%,#ffffff,#fff6d8 65%,#f3d27a);
+  box-shadow:0 0 6px rgba(255,240,190,.95),inset 0 -2px 4px rgba(160,90,20,.5);
+}
+@keyframes highlightPulse{
+  from{transform:scale(1.05) translateY(-2px);filter:brightness(1.05)}
+  to{transform:scale(1.12) translateY(-5px);filter:brightness(1.22)}
+}
+/* 達成時、揃わなかったサイコロは沈ませて対比を強める */
+.die.dim{filter:saturate(.4) brightness(.8);opacity:.68}
+/* サイコロは本番と同じ回転タイプ（720度・0.5秒）。マスごとの僅かな遅延で揃いすぎないようにする */
+.die.rolling{animation:diceSpin .5s ease-out}
+.die.highlight.rolling{animation:diceSpin .5s ease-out,highlightPulse .85s ease-in-out .5s infinite alternate}
+@keyframes diceSpin{
+  from{transform:rotate(0deg) scale(.92)}
+  to{transform:rotate(720deg) scale(1)}
+}
+
+.controls-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 16px;margin-top:14px}
+.dice-stop-setting{display:inline-flex;align-items:center;gap:9px;color:var(--muted);font-size:.9rem;font-weight:700}
+.dice-stop-setting select{min-height:44px;padding:8px 32px 8px 12px;color:var(--text);background:rgba(10,24,44,.9);border:1px solid var(--line);border-radius:12px}
+.roll-summary{margin:0;color:var(--muted);font-size:.95rem;min-height:1.4em;font-weight:600}
+.roll-summary strong{color:var(--text);font-size:1.15em}
+.roll-summary.achieved strong{color:#ff9aa6}
+.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{white-space:nowrap;border:0;border-radius:999px;padding:12px 22px;min-height:48px;font-weight:800;transition:transform .15s ease,filter .15s ease}
+.btn:active{transform:scale(.97)}
+.btn-primary{color:#3a2a04;background:linear-gradient(120deg,#ffe28a,var(--gold-bright) 45%,#d8a93c);border:1px solid rgba(143,109,18,.55);box-shadow:0 8px 22px rgba(195,154,46,.45);font-size:1.05rem;padding:12px 34px}
+.btn-secondary{color:var(--text);background:rgba(24,44,74,.9);border:1px solid rgba(150,180,215,.5)}
+.btn-danger{color:#fff;background:linear-gradient(120deg,#d63a47,var(--cape-dark))}
+.btn-sound{min-width:52px;padding:12px 14px}
+
+/* スマホ: 操作バーを下部固定（safe-area配慮） */
+@media(max-width:640px){
+  body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  .actions{
+    position:fixed;left:0;right:0;bottom:0;z-index:15;margin:0;
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
+    background:rgba(10,22,40,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);flex-wrap:nowrap;
+  }
+  .actions .btn-primary{flex:1 1 auto}
+  .actions .btn{padding:12px 10px;font-size:.92rem}
+  .actions .btn-primary{font-size:1rem}
+  .stats{gap:4px;padding:5px}
+  .stat{padding:4px 2px;gap:3px;border-radius:9px}
+  .stat-label{font-size:.62rem}
+  .stat-value{font-size:1.02rem}
+  .layout{gap:10px}
+  .bowl{width:min(100%,360px)}
+  .history-list li{font-size:.78rem}
+}
+
+/* ===== 履歴 ===== */
+.history{padding:6px 6px 10px}
+.panel-heading{font-size:1rem;margin:10px 12px 6px;color:var(--text)}
+.panel-heading .sub{color:var(--muted);font-size:.78rem;font-weight:500}
+.history-list{list-style:none;margin:0;padding:5px;display:grid;gap:7px}
+.history-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:rgba(24,44,74,.75);border:1px solid rgba(150,180,215,.3);font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.85rem;color:var(--text)}
+.history-list li.hit{color:#ffe9b8;font-weight:800;background:linear-gradient(90deg,rgba(96,64,14,.85),rgba(110,22,34,.85));border:1px solid rgba(216,178,90,.8)}
+.history-empty{color:var(--muted);font-size:.85rem}
+.history-meta{color:var(--muted);font:.72rem system-ui,sans-serif;white-space:nowrap}
+.history-list li.hit .history-meta{color:#ffcf9e;font-weight:800}
+.footer{text-align:center;color:var(--muted);font-size:.72rem;font-weight:600;margin:18px 0 4px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+
+/* ===== 達成演出（停止条件達成時のみ） ===== */
+#fx-canvas{position:fixed;inset:0;z-index:40;pointer-events:none}
+.celebrate-banner{
+  position:fixed;left:50%;top:16%;z-index:41;pointer-events:none;
+  transform:translate(-50%,-30px) scale(.9);opacity:0;
+  padding:16px 40px;text-align:center;color:#fff;
+  background:linear-gradient(180deg,var(--cape),var(--cape-dark));
+  border:2px solid var(--gold-bright);border-radius:6px;
+  box-shadow:0 18px 50px rgba(70,20,20,.45),inset 0 0 0 4px rgba(243,210,122,.3);
+  font-weight:900;font-size:clamp(1.3rem,5vw,2.1rem);letter-spacing:.06em;white-space:nowrap;
+  transition:opacity .35s ease,transform .45s cubic-bezier(.2,1.4,.4,1);
+}
+.celebrate-banner .banner-crown{display:block;font-size:1.6em;line-height:1.1}
+.celebrate-banner.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.curtain{position:fixed;top:0;bottom:0;width:0;z-index:39;pointer-events:none;transition:width .7s cubic-bezier(.6,0,.3,1)}
+.curtain.left{left:0;background:linear-gradient(90deg,var(--cape-dark),var(--cape) 75%,rgba(179,35,47,0))}
+.curtain.right{right:0;background:linear-gradient(-90deg,var(--cape-dark),var(--cape) 75%,rgba(179,35,47,0))}
+.curtain.show{width:min(14vw,150px)}
+
+/* 背景の光（達成時のみ） */
+body::before,body::after{content:"";position:fixed;inset:-30%;pointer-events:none;z-index:0;opacity:0;transition:opacity .55s ease}
+body::before{
+  background:
+    radial-gradient(ellipse at 18% 28%,var(--glow-1,transparent) 0%,transparent 34%),
+    radial-gradient(ellipse at 82% 68%,var(--glow-2,transparent) 0%,transparent 38%),
+    radial-gradient(ellipse at 52% 48%,var(--glow-3,transparent) 0%,transparent 48%);
+  animation:glowDrift 8s ease-in-out infinite alternate;
+}
+body::after{
+  inset:-65%;
+  background:repeating-linear-gradient(116deg,transparent 0%,transparent 42%,var(--ray,rgba(255,255,255,0)) 46%,rgba(255,255,255,.35) 48%,transparent 52%,transparent 100%);
+  animation:lightSweep 7s linear infinite;
+}
+body[class*="theme-"]::before,body[class*="theme-"]::after{opacity:1}
+body.theme-5{--glow-1:rgba(255,180,40,.45);--glow-2:rgba(255,214,110,.4);--glow-3:rgba(216,160,40,.22);--ray:rgba(255,205,90,.35)}
+body.theme-6{--glow-1:rgba(30,140,255,.4);--glow-2:rgba(90,200,255,.38);--glow-3:rgba(20,100,230,.2);--ray:rgba(120,210,255,.38)}
+body.theme-7{--glow-1:rgba(216,160,40,.42);--glow-2:rgba(200,40,60,.34);--glow-3:rgba(80,180,240,.2);--ray:rgba(243,210,122,.4)}
+body.theme-8{--glow-1:rgba(220,50,70,.42);--glow-2:rgba(255,130,90,.36);--glow-3:rgba(216,160,40,.24);--ray:rgba(255,160,120,.42)}
+body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3:rgba(220,50,70,.3);--ray:rgba(255,255,255,.55)}
+@keyframes glowDrift{0%{transform:translate3d(-5%,-2%,0) scale(.96)}100%{transform:translate3d(5%,-1%,0) scale(1.1)}}
+@keyframes lightSweep{0%{transform:translate3d(-18%,-8%,0) rotate(-7deg)}100%{transform:translate3d(18%,8%,0) rotate(-7deg)}}
+
+/* ===== ポップアップ ===== */
+.popup{display:none;position:fixed;z-index:30;inset:0;padding:18px;align-items:center;justify-content:center;background:rgba(4,10,22,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.popup.open{display:flex}
+.popup-card{width:min(100%,410px);padding:26px 22px;text-align:center;background:linear-gradient(160deg,#1d3559,#101f38);border:2px solid var(--line);border-radius:24px;box-shadow:0 25px 80px rgba(0,0,0,.6);animation:popIn .2s ease-out;color:var(--text)}
+.popup-card h2{margin:0 0 10px;font-size:1.35rem}
+.popup-card p{color:var(--muted);line-height:1.65;margin:0 0 20px;white-space:pre-line;font-weight:600}
+@keyframes popIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.popup-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ===== 試作デモ（本番マージ時に削除） ===== */
+.demo-bar{margin:14px auto 0;max-width:640px;padding:10px 14px;text-align:center;border:1px dashed rgba(216,178,90,.7);border-radius:14px;color:var(--muted);background:rgba(17,33,57,.85);font-size:.8rem;font-weight:600}
+.demo-bar .demo-btns{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:8px}
+.demo-bar button{min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(24,44,74,.9);color:var(--text);font-weight:700}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  body::before,body::after{animation:none!important}
+  .die.highlight{transform:scale(1.08)} /* 動きなしでも拡大で判別できるように */
+  .die.rolling,.die.highlight.rolling{animation:none!important} /* 回転も止める */
+}
+</style>
+</head>
+<body>
+<div class="bg-layer" aria-hidden="true"></div>
+<main class="app" id="app-root">
+  <header class="header">
+    <div class="eyebrow">★ Fubuki Dice Challenge · 9 Dice ★</div>
+    <h1><span class="crown">👑</span> フブさんと9個ゾロ目並走 🎲</h1>
+    <p class="subtitle">カスタマイズ試作 v3（ローカル確認用）</p>
+  </header>
+  <div class="archive-selector-wrap">
+    <select id="archive-selector" class="archive-selector" aria-label="配信アーカイブ選択">
+      <option value="hHOgcYP8R20">2024/12/30　初回（8個）</option>
+      <option value="jtU-KcAoRZw">2025/12/30（9個）</option>
+      <option value="_z3x8Qs1Wxk">2026/02/02　第二回（9個）</option>
+      <option value="AVJB47WKL64">2026/02/28　第三回（9個）</option>
+      <option value="j4535kOJgLg">2026/03/31　第四回（9個）</option>
+      <option value="4rjmACpiI2c">2026/05/31　第五回（9個）</option>
+      <option value="yt8KlLj8_Do" selected>2026/09/30　第六回（9個）</option>
+    </select>
+  </div>
+
+  <div class="layout">
+    <div class="col-main">
+      <section class="video panel" aria-label="配信動画">
+        <div class="video-frame"><iframe id="youtube-frame" title="YouTube動画" src="https://www.youtube.com/embed/yt8KlLj8_Do" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+      </section>
+      <section class="stats panel" aria-label="抽選回数と個数ごとの回数結果">
+        <div class="stat"><span class="stat-label">抽選回数</span><span class="stat-value" id="roll-count">0</span></div>
+        <div class="stat"><span class="stat-label">5個</span><span class="stat-value" id="count-5">0</span></div>
+        <div class="stat"><span class="stat-label">6個</span><span class="stat-value" id="count-6">0</span></div>
+        <div class="stat"><span class="stat-label">7個</span><span class="stat-value" id="count-7">0</span></div>
+        <div class="stat"><span class="stat-label">8個</span><span class="stat-value" id="count-8">0</span></div>
+        <div class="stat"><span class="stat-label">9個</span><span class="stat-value" id="count-9">0</span></div>
+      </section>
+      <section class="history panel" aria-label="抽選履歴">
+        <h2 class="panel-heading">🎲 抽選履歴 <span class="sub">直近10回</span></h2>
+        <ul class="history-list" id="history-list"><li class="history-empty">まだ抽選履歴はありません。</li></ul>
+      </section>
+    </div>
+
+    <div class="col-game">
+      <section class="game panel" aria-label="サイコロ">
+        <div class="game-top"><span class="section-label">★ YOUR DICE ★</span><span class="game-top-right"><span class="dice-mode-switch" role="group" aria-label="サイコロの表示切替"><button type="button" data-dice-mode="number" aria-pressed="true">数字</button><button type="button" data-dice-mode="pip" aria-pressed="false">賽の目</button></span><span class="status" id="game-status">抽選待機中</span></span></div>
+        <div class="bowl">
+          <div class="dice-grid" id="dice-container" aria-label="サイコロ9個"></div>
+        </div>
+        <div class="controls-row">
+          <div class="dice-stop-setting"><label for="popup-threshold">停止</label><select id="popup-threshold" aria-label="停止条件"><option value="5">5個以上</option><option value="6">6個以上</option><option value="7">7個以上</option><option value="8">8個以上</option><option value="9">9個以上</option></select></div>
+          <p class="roll-summary" id="roll-summary" aria-live="polite">「振る」を押して抽選を開始してください。</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="roll-button" type="button">🎲 振る</button>
+          <button class="btn btn-secondary" id="post-button" type="button">𝕏 結果ポスト</button>
+          <button class="btn btn-secondary btn-sound" id="sound-button" type="button" aria-pressed="false" aria-label="効果音（仮）オン/オフ" title="効果音（仮・要検討）">🔇</button>
+          <button class="btn btn-secondary" id="reset-button" type="button">リセット</button>
+        </div>
+      </section>
+
+      <!-- 試作デモ: 演出の強制確認用。本番マージ時にこのブロックごと削除 -->
+      <div class="demo-bar" id="demo-bar">
+        試作デモ：演出を強制確認（その個数で達成したことにして振ります）
+        <div class="demo-btns">
+          <button type="button" data-demo="5">5個</button>
+          <button type="button" data-demo="6">6個</button>
+          <button type="button" data-demo="7">7個</button>
+          <button type="button" data-demo="8">8個</button>
+          <button type="button" data-demo="9">9個</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer class="footer">データはこのブラウザ内に保存されます（LocalStorage）。※試作のため本番とは別の保存領域を使っています。</footer>
+</main>
+
+
+
+<canvas id="fx-canvas" aria-hidden="true"></canvas>
+<div class="curtain left" id="curtain-left" aria-hidden="true"></div>
+<div class="curtain right" id="curtain-right" aria-hidden="true"></div>
+<div class="celebrate-banner" id="celebrate-banner" aria-hidden="true"></div>
+
+<div class="popup" id="result-popup" role="dialog" aria-modal="true" aria-labelledby="result-title" aria-describedby="popup-message"><div class="popup-card"><h2 id="result-title">🎉 ゾロ目達成！</h2><p id="popup-message"></p><div class="popup-actions"><button class="btn btn-primary" id="result-ok" type="button">OK</button></div></div></div>
+<div class="popup" id="reset-popup" role="dialog" aria-modal="true" aria-labelledby="reset-title"><div class="popup-card"><h2 id="reset-title">記録をリセットしますか？</h2><p>抽選回数・達成回数・履歴・現在の出目をすべて初期化します。この操作は取り消せません。</p><div class="popup-actions"><button class="btn btn-danger" id="reset-confirm" type="button">リセットする</button><button class="btn btn-secondary" id="reset-cancel" type="button">キャンセル</button></div></div></div>
+
+<script>
+'use strict';
+(() => {
+  const pageId = location.pathname.split('/').pop() || 'index.html';
+  // 試作用にキーを分離し、本番の記録を汚さない
+  const storageKey = `fubuki_dice9_preview_state_${pageId}`;
+  const archiveStorageKey = `fubuki_dice9_preview_archive_${pageId}`;
+  const DEFAULT_VIDEO = 'yt8KlLj8_Do';
+  const state = { rollCount:0, counts:{5:0,6:0,7:0,8:0,9:0}, history:[], rolls:[], lastZoro:0, threshold:5, soundOn:false, diceMode:'number' };
+  const $ = id => document.getElementById(id);
+  const diceContainer = $('dice-container');
+  const historyList = $('history-list');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 実際の配信のサイコロ配色（青6・赤1・黄1・ピンク1）。マスごとに固定。
+  // 上段に赤・黄・ピンク、下段6マスが青。8個モードを将来作る場合は青を1個減らす想定。
+  const DIE_COLORS = ['red','yellow','pink','blue','blue','blue','blue','blue','blue'];
+  // ピップ配置（3x3グリッドの位置 0-8）
+  const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+
+  let lastFocused = null;
+  let resultPopupOpen = false;
+  let previousBodyOverflow = '';
+
+  /* ===== 達成演出 =====
+     停止条件を達成したときだけ発動。個数で段階を上げる。
+     5: 金の紙吹雪 / 6: 青い狐火 / 7-8: マント色の幕＋バナー / 9: 王冠＋全画面紙吹雪 */
+  const fxCanvas = $('fx-canvas');
+  const fxCtx = fxCanvas.getContext('2d');
+  let particles = [];
+  let fxRunning = false;
+  function sizeFxCanvas(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    fxCanvas.width = innerWidth * dpr; fxCanvas.height = innerHeight * dpr;
+    fxCanvas.style.width = innerWidth + 'px'; fxCanvas.style.height = innerHeight + 'px';
+    fxCtx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  addEventListener('resize', sizeFxCanvas); sizeFxCanvas();
+
+  function spawnConfetti(count, colors){
+    for(let i=0;i<count;i++){
+      particles.push({
+        type:'confetti',
+        x:Math.random()*innerWidth, y:-20-Math.random()*innerHeight*.35,
+        vx:(Math.random()-.5)*2.4, vy:2+Math.random()*3.2,
+        w:6+Math.random()*7, h:8+Math.random()*9,
+        rot:Math.random()*Math.PI, vr:(Math.random()-.5)*.25,
+        color:colors[i%colors.length], life:1, decay:.0035+Math.random()*.003
+      });
+    }
+  }
+  function spawnFoxfire(count){
+    for(let i=0;i<count;i++){
+      particles.push({
+        type:'foxfire',
+        x:Math.random()*innerWidth, y:innerHeight+20+Math.random()*80,
+        vx:(Math.random()-.5)*.8, vy:-(1.4+Math.random()*2.2),
+        r:7+Math.random()*15, phase:Math.random()*Math.PI*2,
+        life:1, decay:.004+Math.random()*.004
+      });
+    }
+  }
+  function fxLoop(){
+    fxCtx.clearRect(0,0,innerWidth,innerHeight);
+    particles = particles.filter(p => p.life > 0 && p.y > -60 && p.y < innerHeight + 80);
+    for(const p of particles){
+      p.life -= p.decay;
+      if(p.type === 'confetti'){
+        p.x += p.vx + Math.sin(p.rot*3)*.8; p.y += p.vy; p.rot += p.vr;
+        fxCtx.save();
+        fxCtx.globalAlpha = Math.max(p.life,0);
+        fxCtx.translate(p.x,p.y); fxCtx.rotate(p.rot);
+        fxCtx.fillStyle = p.color;
+        fxCtx.fillRect(-p.w/2,-p.h/2,p.w,Math.max(p.h*Math.abs(Math.sin(p.rot*2)),1.5));
+        fxCtx.restore();
+      } else { // foxfire
+        p.phase += .08;
+        p.x += p.vx + Math.sin(p.phase)*1.1; p.y += p.vy;
+        const flicker = .75 + Math.sin(p.phase*2.3)*.25;
+        const grad = fxCtx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*flicker);
+        grad.addColorStop(0,'rgba(240,252,255,'+(.95*p.life)+')');
+        grad.addColorStop(.35,'rgba(30,150,240,'+(.8*p.life)+')');
+        grad.addColorStop(1,'rgba(10,90,220,0)');
+        fxCtx.save();
+        fxCtx.fillStyle = grad;
+        fxCtx.beginPath();
+        fxCtx.ellipse(p.x,p.y,p.r*.62*flicker,p.r*1.25*flicker,0,0,Math.PI*2);
+        fxCtx.fill();
+        fxCtx.restore();
+      }
+    }
+    if(particles.length){ requestAnimationFrame(fxLoop); }
+    else { fxRunning = false; fxCtx.clearRect(0,0,innerWidth,innerHeight); }
+  }
+  function startFx(){ if(!fxRunning){ fxRunning = true; requestAnimationFrame(fxLoop); } }
+
+  let bannerTimer = null;
+  function showBanner(zoro){
+    const banner = $('celebrate-banner');
+    banner.innerHTML = (zoro >= 9 ? '<span class="banner-crown">👑</span>' : '') + '★ ' + zoro + '個ゾロ目達成！ ★';
+    banner.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => banner.classList.remove('show'), zoro >= 9 ? 4200 : 3000);
+  }
+  function celebrate(zoro){
+    document.body.classList.remove('theme-5','theme-6','theme-7','theme-8','theme-9');
+    document.body.classList.add('theme-' + zoro);
+    const curtains = zoro >= 7;
+    $('curtain-left').classList.toggle('show', curtains);
+    $('curtain-right').classList.toggle('show', curtains);
+    if(zoro >= 7) showBanner(zoro);
+    else { clearTimeout(bannerTimer); $('celebrate-banner').classList.remove('show'); }
+    if(reducedMotion) return; // 動きを減らす設定では粒子演出を出さない
+    const golds = ['#e8a410','#c39a2e','#ffcf4d','#b3232f'];
+    if(zoro === 5){ spawnConfetti(90, golds); }
+    else if(zoro === 6){ spawnFoxfire(46); spawnConfetti(50, ['#1e8fe0','#5db9f5',...golds]); }
+    else if(zoro === 7){ spawnConfetti(150, [...golds,'#d63a47','#1e8fe0']); spawnFoxfire(24); }
+    else if(zoro === 8){ spawnConfetti(220, [...golds,'#d63a47','#ff8a3c','#1e8fe0']); spawnFoxfire(36); }
+    else if(zoro >= 9){ spawnConfetti(340, [...golds,'#d63a47','#ff8a3c','#1e8fe0','#e754a8']); spawnFoxfire(50); }
+    startFx();
+  }
+  function clearCelebration(){
+    document.body.classList.remove('theme-5','theme-6','theme-7','theme-8','theme-9');
+    $('curtain-left').classList.remove('show');
+    $('curtain-right').classList.remove('show');
+    $('celebrate-banner').classList.remove('show');
+  }
+
+  /* ===== 効果音（仮・初期オフ） =====
+     SE差し替えポイント: 音量などの定数は SE_CONFIG に、再生処理は
+     playClatter（振る音）/ playFanfare（達成音）の2関数に集約してある。
+     後で音声ファイル等に差し替える場合は、この2関数の中身を置き換えればよい。
+     呼び出し側（applyRoll / サウンドボタン）は変更不要。 */
+  const SE_CONFIG = {
+    clatterVolume: .07,   // 振る音の音量（仮・控えめ）
+    fanfareVolume: .08,   // 達成音の音量（仮・控えめ）
+    clatterBursts: 5,     // 転がり音のバースト回数
+    fanfareNotes: [523.25, 659.25, 783.99, 1046.5, 1318.5], // C E G C E
+  };
+  let audioCtx = null;
+  function ensureAudio(){
+    if(!audioCtx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(AC) audioCtx = new AC();
+    }
+    if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function playClatter(){
+    if(!state.soundOn) return;
+    const ctx = ensureAudio(); if(!ctx) return;
+    // 丼の中でサイコロが転がる音: 短いノイズのバーストを数回
+    for(let i=0;i<SE_CONFIG.clatterBursts;i++){
+      const t = ctx.currentTime + i*.07 + Math.random()*.03;
+      const dur = .045;
+      const buffer = ctx.createBuffer(1, ctx.sampleRate*dur, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for(let j=0;j<data.length;j++) data[j] = (Math.random()*2-1) * (1 - j/data.length);
+      const src = ctx.createBufferSource(); src.buffer = buffer;
+      const filter = ctx.createBiquadFilter(); filter.type='bandpass';
+      filter.frequency.value = 1800 + Math.random()*1600; filter.Q.value = 1.2;
+      const gain = ctx.createGain(); gain.gain.value = SE_CONFIG.clatterVolume;
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(t);
+    }
+  }
+  function playFanfare(zoro){
+    if(!state.soundOn) return;
+    const ctx = ensureAudio(); if(!ctx) return;
+    const base = SE_CONFIG.fanfareNotes;
+    const notes = base.slice(0, Math.min(zoro - 2, base.length));
+    notes.forEach((freq,i) => {
+      const t = ctx.currentTime + .1 + i*.13;
+      const osc = ctx.createOscillator(); osc.type='triangle'; osc.frequency.value = freq;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(SE_CONFIG.fanfareVolume, t+.02);
+      gain.gain.exponentialRampToValueAtTime(.001, t+.55);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t); osc.stop(t+.6);
+    });
+  }
+
+  /* ===== 状態・保存 ===== */
+  function safeNumber(value){ const n = Number(value); return Number.isSafeInteger(n) && n >= 0 ? n : 0; }
+  function validHistory(items){
+    if(!Array.isArray(items)) return [];
+    return items.slice(-10)
+      .filter(item => item && Array.isArray(item.rolls) && item.rolls.length === 9 && item.rolls.every(n => Number.isInteger(n) && n >= 1 && n <= 6))
+      .map(item => ({rolls:item.rolls.slice(), max:safeNumber(item.max), time:typeof item.time === 'string' ? item.time : ''}));
+  }
+  function saveState(){
+    try{ localStorage.setItem(storageKey, JSON.stringify(state)); }
+    catch(error){ console.warn('記録を保存できませんでした。', error); }
+  }
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(storageKey);
+      if(!raw) return;
+      const data = JSON.parse(raw);
+      state.rollCount = safeNumber(data.rollCount);
+      [5,6,7,8,9].forEach(n => state.counts[n] = safeNumber(data.counts && data.counts[n]));
+      state.history = validHistory(data.history);
+      state.rolls = Array.isArray(data.rolls) && data.rolls.length === 9 && data.rolls.every(n => Number.isInteger(n) && n >= 1 && n <= 6) ? data.rolls.slice() : [];
+      state.lastZoro = safeNumber(data.lastZoro);
+      state.threshold = [5,6,7,8,9].includes(Number(data.threshold)) ? Number(data.threshold) : 5;
+      state.soundOn = data.soundOn === true;
+      state.diceMode = data.diceMode === 'pip' ? 'pip' : 'number';
+    }catch(error){ console.warn('保存データを読み込めませんでした。', error); }
+  }
+
+  /* ===== 描画 ===== */
+  function renderStats(){
+    $('roll-count').textContent = state.rollCount;
+    [5,6,7,8,9].forEach(n => $('count-' + n).textContent = state.counts[n]);
+  }
+  function makeDie(value, index, mode, animate){
+    const die = document.createElement('div');
+    die.className = 'die c-' + DIE_COLORS[index] + (mode ? ' ' + mode : '') + (animate ? ' rolling' : '');
+    if(animate) die.style.animationDelay = (index * 35) + 'ms'; // 順に止まる
+    die.setAttribute('role','img');
+    die.setAttribute('aria-label', 'サイコロ ' + value + (mode === 'highlight' ? '（ゾロ目）' : ''));
+    if(state.diceMode === 'number'){
+      die.classList.add('mode-number');
+      const num = document.createElement('span');
+      num.className = 'die-number'; num.textContent = value;
+      die.appendChild(num);
+    } else {
+      const on = PIPS[value] || [];
+      for(let i=0;i<9;i++){
+        const pip = document.createElement('span');
+        pip.className = 'pip' + (on.includes(i) ? ' on' : '');
+        die.appendChild(pip);
+      }
+    }
+    return die;
+  }
+  function renderDice(animate = false){
+    diceContainer.replaceChildren();
+    if(!state.rolls.length){
+      for(let i=0;i<9;i++){
+        const die = document.createElement('div');
+        die.className = 'die placeholder'; die.textContent = '?';
+        diceContainer.appendChild(die);
+      }
+      $('roll-summary').textContent = '「振る」を押して抽選を開始してください。';
+      $('game-status').textContent = '抽選待機中';
+      return;
+    }
+    const freq = {}; state.rolls.forEach(n => freq[n] = (freq[n]||0)+1);
+    // 停止条件を達成したときだけ、揃った目を光らせる。未満では光らせない。
+    const achieved = state.lastZoro >= state.threshold;
+    state.rolls.forEach((n,i) => {
+      // 達成時: 揃った目は深紅〜金に反転、揃わなかった目は沈ませる。未達成時はどちらもしない
+      const mode = !achieved ? '' : (freq[n] === state.lastZoro ? 'highlight' : 'dim');
+      diceContainer.appendChild(makeDie(n, i, mode, animate));
+    });
+    $('roll-summary').innerHTML = '今回：<strong>' + state.lastZoro + '個</strong>';
+    $('roll-summary').classList.toggle('achieved', achieved);
+    $('game-status').textContent = state.rollCount + '回目の結果';
+  }
+  function renderHistory(){
+    historyList.replaceChildren();
+    if(!state.history.length){
+      const li = document.createElement('li');
+      li.className = 'history-empty'; li.textContent = 'まだ抽選履歴はありません。';
+      historyList.appendChild(li); return;
+    }
+    state.history.slice().reverse().forEach((item,index) => {
+      const li = document.createElement('li');
+      if(item.max >= state.threshold) li.classList.add('hit');
+      const result = document.createElement('span'); result.textContent = item.rolls.join('·');
+      const meta = document.createElement('span'); meta.className = 'history-meta';
+      meta.textContent = item.max >= 5 ? item.max + '個ゾロ目' : (state.rollCount - index) + '回目';
+      li.append(result, meta); historyList.appendChild(li);
+    });
+  }
+  function renderSoundButton(){
+    const btn = $('sound-button');
+    btn.textContent = state.soundOn ? '🔊' : '🔇';
+    btn.setAttribute('aria-pressed', String(state.soundOn));
+  }
+  function renderDiceModeSwitch(){
+    document.querySelectorAll('[data-dice-mode]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.diceMode === state.diceMode));
+    });
+  }
+  function renderAll(animate = false){
+    renderStats(); renderDice(animate); renderHistory(); renderSoundButton(); renderDiceModeSwitch();
+    $('popup-threshold').value = String(state.threshold);
+  }
+  function getMaxCount(rolls){
+    const freq = {}; rolls.forEach(n => freq[n] = (freq[n]||0)+1);
+    return Math.max(...Object.values(freq));
+  }
+
+  /* ===== 抽選 ===== */
+  function randomRolls(){
+    const values = new Array(9);
+    if(window.crypto && typeof window.crypto.getRandomValues === 'function'){
+      for(let i=0;i<9;i++){
+        let x; const one = new Uint32Array(1);
+        do{ crypto.getRandomValues(one); x = one[0]; } while(x >= 4294967292);
+        values[i] = (x % 6) + 1;
+      }
+    } else {
+      for(let i=0;i<9;i++) values[i] = Math.floor(Math.random()*6) + 1;
+    }
+    return values;
+  }
+  function applyRoll(rolls){
+    state.rolls = rolls;
+    state.lastZoro = getMaxCount(rolls);
+    state.rollCount++;
+    if(state.lastZoro >= 5) state.counts[state.lastZoro]++;
+    state.history.push({rolls:rolls.slice(), max:state.lastZoro, time:new Date().toLocaleString('ja-JP')});
+    state.history = state.history.slice(-10);
+    playClatter();
+    renderAll(true); saveState();
+    if(state.lastZoro >= state.threshold){
+      celebrate(state.lastZoro);
+      playFanfare(state.lastZoro);
+      openPopup(state.lastZoro + '個ゾロ目達成！\n' + rolls.join('・'));
+    } else {
+      clearCelebration();
+    }
+  }
+  function rollDice(){
+    if(resultPopupOpen) return;
+    applyRoll(randomRolls());
+  }
+
+  /* ===== DEMO ONLY: 演出の強制確認（本番マージ時に削除） ===== */
+  function demoRoll(zoro){
+    if(resultPopupOpen) return;
+    // 演出を必ず確認できるよう、停止条件がデモ個数より高い場合は一時的に下げる
+    if(state.threshold > zoro) state.threshold = zoro;
+    const main = 6;
+    const others = [1,2,3,4,5,1,2,3].slice(0, 9 - zoro);
+    const rolls = Array(zoro).fill(main).concat(others);
+    // マスの並びを自然に散らす
+    for(let i=rolls.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [rolls[i],rolls[j]] = [rolls[j],rolls[i]]; }
+    applyRoll(rolls);
+  }
+  document.querySelectorAll('[data-demo]').forEach(btn => {
+    btn.addEventListener('click', () => demoRoll(Number(btn.dataset.demo)));
+  });
+  /* ===== /DEMO ONLY ===== */
+
+  /* ===== ポップアップ ===== */
+  function openPopup(message){
+    if(resultPopupOpen) return;
+    $('popup-message').textContent = message;
+    resultPopupOpen = true;
+    lastFocused = document.activeElement;
+    $('result-popup').classList.add('open');
+    $('app-root').setAttribute('inert','');
+    previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    $('result-ok').focus();
+  }
+  function showDialog(id){
+    lastFocused = document.activeElement;
+    $(id).classList.add('open');
+    const button = $(id).querySelector('button');
+    if(button) button.focus();
+  }
+  function closeDialog(id){
+    if(id === 'result-popup'){
+      if(!resultPopupOpen) return;
+      resultPopupOpen = false;
+      $('app-root').removeAttribute('inert');
+      document.body.style.overflow = previousBodyOverflow;
+    }
+    $(id).classList.remove('open');
+    if(lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+  }
+  function resetAll(){
+    state.rollCount = 0;
+    [5,6,7,8,9].forEach(n => state.counts[n] = 0);
+    state.history = []; state.rolls = []; state.lastZoro = 0;
+    clearCelebration();
+    try{ localStorage.removeItem(storageKey); }
+    catch(error){ console.warn('保存データの削除に失敗しました。', error); }
+    renderAll(); saveState(); closeDialog('reset-popup');
+  }
+  function postResult(){
+    if(resultPopupOpen) return;
+    if(!state.rolls.length){ openPopup('まだ抽選結果がありません。先に「振る」を押してください。'); return; }
+    const emoji = {1:'1️⃣',2:'2️⃣',3:'3️⃣',4:'4️⃣',5:'5️⃣',6:'6️⃣'};
+    const dice = state.rolls.map(n => emoji[n]).join(' ');
+    const text = '#フブキングダム\n\n🎲🦊9サイコロゾロ目耐久並走\n「結果：' + state.rollCount + '回目に' + state.lastZoro + '個ゾロ目出たよ！」\n' + dice + '\nhttps://syaotan35p.github.io/fubuki_dice9/';
+    window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+  }
+
+  /* ===== アーカイブ選択 ===== */
+  const archiveSelector = $('archive-selector');
+  function setArchiveVideo(videoId){
+    if(!videoId || !/^[\w-]{11}$/.test(videoId)) return;
+    $('youtube-frame').src = 'https://www.youtube.com/embed/' + videoId;
+    archiveSelector.value = videoId;
+    try{ localStorage.setItem(archiveStorageKey, videoId); }
+    catch(error){ console.warn('選択中のアーカイブを保存できませんでした。', error); }
+  }
+  function setVideoFromQuery(){
+    try{
+      const queryId = new URLSearchParams(location.search).get('yt');
+      const savedId = localStorage.getItem(archiveStorageKey);
+      const validId = id => id && /^[\w-]{11}$/.test(id);
+      setArchiveVideo(validId(queryId) ? queryId : (validId(savedId) ? savedId : DEFAULT_VIDEO));
+    }catch(error){ console.warn('YouTube動画IDを読み取れませんでした。', error); }
+  }
+  archiveSelector.addEventListener('change', event => setArchiveVideo(event.target.value));
+
+  /* ===== イベント ===== */
+  $('roll-button').addEventListener('click', rollDice);
+  $('post-button').addEventListener('click', postResult);
+  $('reset-button').addEventListener('click', () => { if(!resultPopupOpen) showDialog('reset-popup'); });
+  $('reset-confirm').addEventListener('click', resetAll);
+  $('reset-cancel').addEventListener('click', () => closeDialog('reset-popup'));
+  $('result-ok').addEventListener('click', () => closeDialog('result-popup'));
+  document.querySelectorAll('[data-dice-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if(state.diceMode === btn.dataset.diceMode) return;
+      state.diceMode = btn.dataset.diceMode;
+      renderDiceModeSwitch(); renderDice(false); saveState();
+    });
+  });
+  $('sound-button').addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    renderSoundButton(); saveState();
+    if(state.soundOn) playClatter();
+  });
+  $('popup-threshold').addEventListener('change', event => {
+    const value = Number(event.target.value);
+    if([5,6,7,8,9].includes(value)){
+      state.threshold = value; saveState();
+      renderDice(false); renderHistory();
+      if(state.lastZoro >= state.threshold && state.rolls.length){
+        document.body.classList.remove('theme-5','theme-6','theme-7','theme-8','theme-9');
+        document.body.classList.add('theme-' + state.lastZoro);
+      } else {
+        clearCelebration();
+      }
+    }
+  });
+  $('reset-popup').addEventListener('click', event => { if(event.target === $('reset-popup')) closeDialog('reset-popup'); });
+  document.addEventListener('keydown', event => {
+    if(resultPopupOpen){
+      if(event.key === 'Escape'){ event.preventDefault(); event.stopPropagation(); }
+      if(event.key === 'Tab'){ event.preventDefault(); $('result-ok').focus(); }
+      return;
+    }
+    if(event.key === 'Escape' && $('reset-popup').classList.contains('open')) closeDialog('reset-popup');
+  }, true);
+  document.addEventListener('click', event => {
+    if(resultPopupOpen && !event.target.closest('#result-popup')){ event.preventDefault(); event.stopPropagation(); }
+  }, true);
+  document.addEventListener('submit', event => {
+    if(resultPopupOpen){ event.preventDefault(); event.stopPropagation(); }
+  }, true);
+
+  loadState(); renderAll(); setVideoFromQuery();
+  // 復元時に直前の結果が達成済みなら背景の光だけ戻す（演出は再生しない）
+  if(state.rolls.length && state.lastZoro >= state.threshold){
+    document.body.classList.add('theme-' + state.lastZoro);
+    if(state.lastZoro >= 7){
+      $('curtain-left').classList.add('show');
+      $('curtain-right').classList.add('show');
+    }
+  }
+})();
+</script>
+</body>
+</html>
