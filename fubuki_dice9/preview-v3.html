@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0c1422">
 <title>フブさんと9個ゾロ目並走【試作】</title>
 <!--
-  カスタマイズ試作 v4（ローカル確認用）。公開サイト・GitHubには未反映。
+  カスタマイズ試作 v5（ローカル確認用）。公開サイト・GitHubには未反映。
   - 背景絵を差し替える場合は CSS の「背景差し替えポイント」コメント箇所を参照。
   - LocalStorageキーは本番記録を汚さないよう preview 用に分離している。
   - 「試作デモ」ボタン（演出の強制確認用）は本番マージ時に丸ごと外せる。
@@ -117,7 +117,14 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
 .stat:first-child{border-color:rgba(216,178,90,.65);background:linear-gradient(180deg,rgba(84,66,24,.85),rgba(52,42,18,.85))}
 
 /* ===== 盤面（丼の器） ===== */
-.game{padding:clamp(14px,3vw,24px);text-align:center;position:relative;overflow:hidden}
+.game{padding:clamp(14px,3vw,24px);text-align:center;position:relative;overflow:hidden;display:flex;flex-direction:column}
+/* 停止条件行の位置: スマホは盤面の下（DOM順のまま）。
+   PC・タブレット(>=641px)はボタン行を盤面直下に上げ、停止条件行はボタン行の下へ
+   （動画と「振る」ボタンの距離を近づけて縦の制限を緩めるため） */
+@media(min-width:641px){
+  .game .actions{order:3}
+  .game .controls-row{order:4}
+}
 .game::before{ /* マント色＋金のリボン */
   content:"";position:absolute;top:0;left:0;right:0;height:6px;
   background:linear-gradient(90deg,var(--cape-dark),var(--cape),var(--gold-bright),var(--cape),var(--cape-dark));
@@ -206,7 +213,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
   to{transform:rotate(720deg) scale(1)}
 }
 
-.controls-row{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:8px 14px;margin:0 0 10px;white-space:nowrap}
+.controls-row{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:8px 14px;margin:12px 0 0;white-space:nowrap}
 .dice-stop-setting{display:inline-flex;align-items:center;gap:9px;color:var(--muted);font-size:.9rem;font-weight:700}
 .dice-stop-setting select{min-height:44px;padding:8px 32px 8px 12px;color:var(--text);background:rgba(10,24,44,.9);border:1px solid var(--line);border-radius:12px}
 .roll-summary{margin:0;color:var(--muted);font-size:.95rem;min-height:1.4em;font-weight:600;white-space:nowrap}
@@ -245,7 +252,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
   .game-top{margin:0 0 6px;gap:6px 8px}
   .dice-mode-switch button{min-height:32px;padding:4px 12px;font-size:.82rem}
   .status{padding:4px 8px;font-size:.72rem}
-  .controls-row{gap:6px 10px;margin-bottom:8px}
+  .controls-row{gap:6px 10px;margin:10px 0 0}
   .dice-stop-setting{gap:6px;font-size:.85rem}
   .dice-stop-setting select{min-height:40px;padding:6px 26px 6px 10px}
   .roll-summary{font-size:.9rem}
@@ -349,7 +356,7 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
   <header class="header">
     <div class="eyebrow">★ Fubuki Dice Challenge · 9 Dice ★</div>
     <h1><span class="crown">👑</span> フブさんと9個ゾロ目並走 🎲</h1>
-    <p class="subtitle">カスタマイズ試作 v4（ローカル確認用）</p>
+    <p class="subtitle">カスタマイズ試作 v5（ローカル確認用）</p>
   </header>
   <div class="archive-selector-wrap">
     <select id="archive-selector" class="archive-selector" aria-label="配信アーカイブ選択">
@@ -385,12 +392,12 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
     <div class="col-game">
       <section class="game panel" aria-label="サイコロ">
         <div class="game-top"><span class="dice-mode-switch" role="group" aria-label="サイコロの表示切替"><button type="button" data-dice-mode="number" aria-pressed="true">数字</button><button type="button" data-dice-mode="pip" aria-pressed="false">賽の目</button></span><span class="status" id="game-status">抽選待機中</span></div>
+        <div class="bowl">
+          <div class="dice-grid" id="dice-container" aria-label="サイコロ9個"></div>
+        </div>
         <div class="controls-row">
           <div class="dice-stop-setting"><label for="popup-threshold">停止</label><select id="popup-threshold" aria-label="停止条件"><option value="5">5個以上</option><option value="6">6個以上</option><option value="7">7個以上</option><option value="8">8個以上</option><option value="9">9個以上</option></select></div>
           <p class="roll-summary" id="roll-summary" aria-live="polite">今回：<strong>-個</strong></p>
-        </div>
-        <div class="bowl">
-          <div class="dice-grid" id="dice-container" aria-label="サイコロ9個"></div>
         </div>
         <div class="actions">
           <button class="btn btn-primary" id="roll-button" type="button">🎲 振る</button>
