@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0c1422">
 <title>フブさんと9個ゾロ目並走【試作】</title>
 <!--
-  カスタマイズ試作 v3（ローカル確認用）。公開サイト・GitHubには未反映。
+  カスタマイズ試作 v4（ローカル確認用）。公開サイト・GitHubには未反映。
   - 背景絵を差し替える場合は CSS の「背景差し替えポイント」コメント箇所を参照。
   - LocalStorageキーは本番記録を汚さないよう preview 用に分離している。
   - 「試作デモ」ボタン（演出の強制確認用）は本番マージ時に丸ごと外せる。
@@ -128,7 +128,6 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
 .dice-mode-switch{display:inline-flex;padding:3px;gap:3px;border-radius:999px;background:rgba(8,20,38,.85);border:1px solid var(--line)}
 .dice-mode-switch button{min-height:36px;padding:6px 14px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-weight:800;font-size:.85rem}
 .dice-mode-switch button[aria-pressed="true"]{background:linear-gradient(120deg,#ffe28a,var(--gold-bright));color:#3a2a04;box-shadow:0 3px 10px rgba(216,178,90,.4)}
-.section-label{font-size:.82rem;color:var(--gold-bright);font-weight:800;letter-spacing:.14em}
 .status{font-size:.78rem;font-weight:700;color:var(--muted);background:rgba(10,24,44,.75);border:1px solid rgba(150,180,215,.4);border-radius:999px;padding:5px 10px}
 .bowl{
   width:min(100%,440px);margin:0 auto;padding:clamp(30px,9vw,52px);
@@ -207,10 +206,10 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
   to{transform:rotate(720deg) scale(1)}
 }
 
-.controls-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 16px;margin-top:14px}
+.controls-row{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:8px 14px;margin:0 0 10px;white-space:nowrap}
 .dice-stop-setting{display:inline-flex;align-items:center;gap:9px;color:var(--muted);font-size:.9rem;font-weight:700}
 .dice-stop-setting select{min-height:44px;padding:8px 32px 8px 12px;color:var(--text);background:rgba(10,24,44,.9);border:1px solid var(--line);border-radius:12px}
-.roll-summary{margin:0;color:var(--muted);font-size:.95rem;min-height:1.4em;font-weight:600}
+.roll-summary{margin:0;color:var(--muted);font-size:.95rem;min-height:1.4em;font-weight:600;white-space:nowrap}
 .roll-summary strong{color:var(--text);font-size:1.15em}
 .roll-summary.achieved strong{color:#ff9aa6}
 .actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:14px}
@@ -231,14 +230,29 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
     border-top:1px solid var(--line);flex-wrap:nowrap;
   }
   .actions .btn-primary{flex:1 1 auto}
-  .actions .btn{padding:12px 10px;font-size:.92rem}
-  .actions .btn-primary{font-size:1rem}
+  .actions{gap:6px;padding-left:8px;padding-right:8px}
+  .actions .btn{padding:12px 6px;font-size:.85rem}
+  .actions .btn-primary{font-size:.95rem;padding:12px 8px}
+  .actions .btn-sound{min-width:44px;padding:12px 6px}
+  /* backdrop-filterがあると固定バーがパネル基準になってしまうため、スマホでは外す */
+  .game{backdrop-filter:none;-webkit-backdrop-filter:none}
   .stats{gap:4px;padding:5px}
   .stat{padding:4px 2px;gap:3px;border-radius:9px}
   .stat-label{font-size:.62rem}
   .stat-value{font-size:1.02rem}
   .layout{gap:10px}
-  .bowl{width:min(100%,360px)}
+  .game{padding:12px 10px 14px}
+  .game-top{margin:0 0 6px;gap:6px 8px}
+  .dice-mode-switch button{min-height:32px;padding:4px 12px;font-size:.82rem}
+  .status{padding:4px 8px;font-size:.72rem}
+  .controls-row{gap:6px 10px;margin-bottom:8px}
+  .dice-stop-setting{gap:6px;font-size:.85rem}
+  .dice-stop-setting select{min-height:40px;padding:6px 26px 6px 10px}
+  .roll-summary{font-size:.9rem}
+  .bowl{width:min(80%,300px);padding:clamp(22px,7vw,36px)}
+  .curtain{opacity:.55}
+  /* 基本ルール(.curtain.show)が後方にあるため詳細度を上げて確実に細くする */
+  .curtain.left.show,.curtain.right.show{width:min(5vw,24px)}
   .history-list li{font-size:.78rem}
 }
 
@@ -315,7 +329,17 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   body::before,body::after{animation:none!important}
   .die.highlight{transform:scale(1.08)} /* 動きなしでも拡大で判別できるように */
-  .die.rolling,.die.highlight.rolling{animation:none!important} /* 回転も止める */
+  .die.rolling,.die.highlight.rolling{animation:none!important} /* 回転も止める（PC幅） */
+}
+/* スマホ幅では、動きを減らす設定でもサイコロの回転と達成演出だけは有効にする
+   （本番コードにあった「スマホではサイコロの振る動きだけ有効にする」例外の復活）。
+   背景の常時ドリフト等の抑制は上のブロックのまま維持する。 */
+@media(prefers-reduced-motion:reduce) and (max-width:650px){
+  .die.rolling{animation:diceSpin .5s ease-out!important;animation-duration:.5s!important;animation-iteration-count:1!important}
+  .die.highlight{animation:highlightPulse .85s ease-in-out infinite alternate!important;animation-duration:.85s!important;animation-iteration-count:infinite!important}
+  .die.highlight.rolling{animation:diceSpin .5s ease-out,highlightPulse .85s ease-in-out .5s infinite alternate!important;animation-duration:.5s,.85s!important;animation-iteration-count:1,infinite!important}
+  .celebrate-banner{transition:opacity .35s ease,transform .45s cubic-bezier(.2,1.4,.4,1)!important;transition-duration:.35s,.45s!important}
+  .curtain{transition:width .7s cubic-bezier(.6,0,.3,1)!important;transition-duration:.7s!important}
 }
 </style>
 </head>
@@ -325,7 +349,7 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
   <header class="header">
     <div class="eyebrow">★ Fubuki Dice Challenge · 9 Dice ★</div>
     <h1><span class="crown">👑</span> フブさんと9個ゾロ目並走 🎲</h1>
-    <p class="subtitle">カスタマイズ試作 v3（ローカル確認用）</p>
+    <p class="subtitle">カスタマイズ試作 v4（ローカル確認用）</p>
   </header>
   <div class="archive-selector-wrap">
     <select id="archive-selector" class="archive-selector" aria-label="配信アーカイブ選択">
@@ -360,13 +384,13 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
 
     <div class="col-game">
       <section class="game panel" aria-label="サイコロ">
-        <div class="game-top"><span class="section-label">★ YOUR DICE ★</span><span class="game-top-right"><span class="dice-mode-switch" role="group" aria-label="サイコロの表示切替"><button type="button" data-dice-mode="number" aria-pressed="true">数字</button><button type="button" data-dice-mode="pip" aria-pressed="false">賽の目</button></span><span class="status" id="game-status">抽選待機中</span></span></div>
-        <div class="bowl">
-          <div class="dice-grid" id="dice-container" aria-label="サイコロ9個"></div>
-        </div>
+        <div class="game-top"><span class="dice-mode-switch" role="group" aria-label="サイコロの表示切替"><button type="button" data-dice-mode="number" aria-pressed="true">数字</button><button type="button" data-dice-mode="pip" aria-pressed="false">賽の目</button></span><span class="status" id="game-status">抽選待機中</span></div>
         <div class="controls-row">
           <div class="dice-stop-setting"><label for="popup-threshold">停止</label><select id="popup-threshold" aria-label="停止条件"><option value="5">5個以上</option><option value="6">6個以上</option><option value="7">7個以上</option><option value="8">8個以上</option><option value="9">9個以上</option></select></div>
-          <p class="roll-summary" id="roll-summary" aria-live="polite">「振る」を押して抽選を開始してください。</p>
+          <p class="roll-summary" id="roll-summary" aria-live="polite">今回：<strong>-個</strong></p>
+        </div>
+        <div class="bowl">
+          <div class="dice-grid" id="dice-container" aria-label="サイコロ9個"></div>
         </div>
         <div class="actions">
           <button class="btn btn-primary" id="roll-button" type="button">🎲 振る</button>
@@ -514,13 +538,16 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
     $('curtain-right').classList.toggle('show', curtains);
     if(zoro >= 7) showBanner(zoro);
     else { clearTimeout(bannerTimer); $('celebrate-banner').classList.remove('show'); }
-    if(reducedMotion) return; // 動きを減らす設定では粒子演出を出さない
+    // 動きを減らす設定では粒子演出を出さない。ただしスマホ幅では回転と同じ例外で出す
+    if(reducedMotion && innerWidth > 650) return;
+    const scale = innerWidth <= 650 ? .65 : 1; // スマホは粒子を少し減らす
+    const n = count => Math.round(count * scale);
     const golds = ['#e8a410','#c39a2e','#ffcf4d','#b3232f'];
-    if(zoro === 5){ spawnConfetti(90, golds); }
-    else if(zoro === 6){ spawnFoxfire(46); spawnConfetti(50, ['#1e8fe0','#5db9f5',...golds]); }
-    else if(zoro === 7){ spawnConfetti(150, [...golds,'#d63a47','#1e8fe0']); spawnFoxfire(24); }
-    else if(zoro === 8){ spawnConfetti(220, [...golds,'#d63a47','#ff8a3c','#1e8fe0']); spawnFoxfire(36); }
-    else if(zoro >= 9){ spawnConfetti(340, [...golds,'#d63a47','#ff8a3c','#1e8fe0','#e754a8']); spawnFoxfire(50); }
+    if(zoro === 5){ spawnConfetti(n(90), golds); }
+    else if(zoro === 6){ spawnFoxfire(n(46)); spawnConfetti(n(50), ['#1e8fe0','#5db9f5',...golds]); }
+    else if(zoro === 7){ spawnConfetti(n(150), [...golds,'#d63a47','#1e8fe0']); spawnFoxfire(n(24)); }
+    else if(zoro === 8){ spawnConfetti(n(220), [...golds,'#d63a47','#ff8a3c','#1e8fe0']); spawnFoxfire(n(36)); }
+    else if(zoro >= 9){ spawnConfetti(n(340), [...golds,'#d63a47','#ff8a3c','#1e8fe0','#e754a8']); spawnFoxfire(n(50)); }
     startFx();
   }
   function clearCelebration(){
@@ -647,7 +674,7 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
         die.className = 'die placeholder'; die.textContent = '?';
         diceContainer.appendChild(die);
       }
-      $('roll-summary').textContent = '「振る」を押して抽選を開始してください。';
+      $('roll-summary').innerHTML = '今回：<strong>-個</strong>';
       $('game-status').textContent = '抽選待機中';
       return;
     }
