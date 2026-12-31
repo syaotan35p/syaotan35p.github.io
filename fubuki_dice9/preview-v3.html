@@ -309,11 +309,42 @@ body::after{
   animation:lightSweep 7s linear infinite;
 }
 body[class*="theme-"]::before,body[class*="theme-"]::after{opacity:1}
-body.theme-5{--glow-1:rgba(255,180,40,.45);--glow-2:rgba(255,214,110,.4);--glow-3:rgba(216,160,40,.22);--ray:rgba(255,205,90,.35)}
-body.theme-6{--glow-1:rgba(30,140,255,.4);--glow-2:rgba(90,200,255,.38);--glow-3:rgba(20,100,230,.2);--ray:rgba(120,210,255,.38)}
-body.theme-7{--glow-1:rgba(216,160,40,.42);--glow-2:rgba(200,40,60,.34);--glow-3:rgba(80,180,240,.2);--ray:rgba(243,210,122,.4)}
-body.theme-8{--glow-1:rgba(220,50,70,.42);--glow-2:rgba(255,130,90,.36);--glow-3:rgba(216,160,40,.24);--ray:rgba(255,160,120,.42)}
-body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3:rgba(220,50,70,.3);--ray:rgba(255,255,255,.55)}
+/* 背景色テーマ: 地色グラデーションごと変える（次に振るまで保持。
+   ストップ設定未満でも背景色だけは反映する。7以上は段階的に派手に） */
+body.theme-5{ /* 金・琥珀 */
+  background:#171106;
+  --bg-gradient:radial-gradient(ellipse at 50% -15%,#7a5514 0%,#42300f 42%,#171106 80%);
+  --bg-overlay:rgba(20,12,2,.10);
+  --glow-1:rgba(255,180,40,.5);--glow-2:rgba(255,214,110,.45);--glow-3:rgba(216,160,40,.28);--ray:rgba(255,205,90,.4);
+}
+body.theme-6{ /* 青・狐火 */
+  background:#07162e;
+  --bg-gradient:radial-gradient(ellipse at 50% -15%,#17509c 0%,#0e3264 42%,#07162e 80%);
+  --bg-overlay:rgba(2,10,26,.10);
+  --glow-1:rgba(30,140,255,.48);--glow-2:rgba(90,200,255,.45);--glow-3:rgba(20,100,230,.3);--ray:rgba(120,210,255,.45);
+}
+body.theme-7{ /* マント色の深紅＋金 */
+  background:#1c060d;
+  --bg-gradient:radial-gradient(ellipse at 50% -15%,#9c2434 0%,#571222 42%,#1c060d 80%);
+  --bg-overlay:rgba(24,2,8,.08);
+  --glow-1:rgba(243,210,122,.55);--glow-2:rgba(220,60,80,.45);--glow-3:rgba(255,170,60,.32);--ray:rgba(243,210,122,.55);
+}
+body.theme-8{ /* 赤橙・明るく脈打つ */
+  background:#260a08;
+  --bg-gradient:radial-gradient(ellipse at 50% -15%,#d95d1e 0%,#7e2410 42%,#260a08 80%);
+  --bg-overlay:rgba(28,6,2,.06);
+  --glow-1:rgba(255,110,60,.6);--glow-2:rgba(255,170,90,.5);--glow-3:rgba(255,70,60,.38);--ray:rgba(255,190,130,.65);
+}
+body.theme-9{ /* 金白＋多色・最も派手 */
+  background:#1d1505;
+  --bg-gradient:radial-gradient(ellipse at 50% -15%,#a37e22 0%,#5f4712 42%,#1d1505 80%);
+  --bg-overlay:rgba(24,16,2,.05);
+  --glow-1:rgba(255,220,110,.65);--glow-2:rgba(110,210,255,.5);--glow-3:rgba(240,90,130,.42);--ray:rgba(255,255,255,.7);
+}
+body.theme-8 .bg-layer{animation:bgPulse 2.6s ease-in-out infinite alternate}
+body.theme-9 .bg-layer{animation:bgCycle 9s ease-in-out infinite alternate}
+@keyframes bgPulse{from{filter:brightness(.94) saturate(1)}to{filter:brightness(1.14) saturate(1.25)}}
+@keyframes bgCycle{from{filter:brightness(1) saturate(1.1) hue-rotate(-14deg)}to{filter:brightness(1.16) saturate(1.35) hue-rotate(18deg)}}
 @keyframes glowDrift{0%{transform:translate3d(-5%,-2%,0) scale(.96)}100%{transform:translate3d(5%,-1%,0) scale(1.1)}}
 @keyframes lightSweep{0%{transform:translate3d(-18%,-8%,0) rotate(-7deg)}100%{transform:translate3d(18%,8%,0) rotate(-7deg)}}
 
@@ -335,6 +366,7 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   body::before,body::after{animation:none!important}
+  .bg-layer{animation:none!important} /* 背景色は反映するが脈動・色巡りは止める */
   .die.highlight{transform:scale(1.08)} /* 動きなしでも拡大で判別できるように */
   .die.rolling,.die.highlight.rolling{animation:none!important} /* 回転も止める（PC幅） */
 }
@@ -356,7 +388,7 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
   <header class="header">
     <div class="eyebrow">★ Fubuki Dice Challenge · 9 Dice ★</div>
     <h1><span class="crown">👑</span> フブさんと9個ゾロ目並走 🎲</h1>
-    <p class="subtitle">カスタマイズ試作 v5（ローカル確認用）</p>
+    <p class="subtitle">背景色演出 試作（ローカル確認用）</p>
   </header>
   <div class="archive-selector-wrap">
     <select id="archive-selector" class="archive-selector" aria-label="配信アーカイブ選択">
@@ -409,7 +441,7 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
 
       <!-- 試作デモ: 演出の強制確認用。本番マージ時にこのブロックごと削除 -->
       <div class="demo-bar" id="demo-bar">
-        試作デモ：演出を強制確認（その個数で達成したことにして振ります）
+        試作デモ：その個数が出たことにして振ります（停止条件未満では背景色だけ変わります）
         <div class="demo-btns">
           <button type="button" data-demo="5">5個</button>
           <button type="button" data-demo="6">6個</button>
@@ -537,9 +569,14 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => banner.classList.remove('show'), zoro >= 9 ? 4200 : 3000);
   }
-  function celebrate(zoro){
+  /* 背景色テーマだけはストップ設定を無視して反映し、次に振るまで保持する。
+     4個以下で通常の紺に戻る。バナー・粒子・反転・ファンファーレは達成時のみ。 */
+  function applyBgTheme(zoro){
     document.body.classList.remove('theme-5','theme-6','theme-7','theme-8','theme-9');
-    document.body.classList.add('theme-' + zoro);
+    if(zoro >= 5) document.body.classList.add('theme-' + zoro);
+  }
+  function celebrate(zoro){
+    applyBgTheme(zoro);
     const curtains = zoro >= 7;
     $('curtain-left').classList.toggle('show', curtains);
     $('curtain-right').classList.toggle('show', curtains);
@@ -557,11 +594,15 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
     else if(zoro >= 9){ spawnConfetti(n(340), [...golds,'#d63a47','#ff8a3c','#1e8fe0','#e754a8']); spawnFoxfire(n(50)); }
     startFx();
   }
-  function clearCelebration(){
-    document.body.classList.remove('theme-5','theme-6','theme-7','theme-8','theme-9');
+  function clearCelebrationEffects(){
     $('curtain-left').classList.remove('show');
     $('curtain-right').classList.remove('show');
+    clearTimeout(bannerTimer);
     $('celebrate-banner').classList.remove('show');
+  }
+  function clearCelebration(){
+    applyBgTheme(0);
+    clearCelebrationEffects();
   }
 
   /* ===== 効果音（仮・初期オフ） =====
@@ -760,7 +801,9 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
       playFanfare(state.lastZoro);
       openPopup(state.lastZoro + '個ゾロ目達成！\n' + rolls.join('・'));
     } else {
-      clearCelebration();
+      // ストップ設定未満でも背景色だけは反映（4個以下なら通常色に戻る）
+      clearCelebrationEffects();
+      applyBgTheme(state.lastZoro);
     }
   }
   function rollDice(){
@@ -771,8 +814,7 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
   /* ===== DEMO ONLY: 演出の強制確認（本番マージ時に削除） ===== */
   function demoRoll(zoro){
     if(resultPopupOpen) return;
-    // 演出を必ず確認できるよう、停止条件がデモ個数より高い場合は一時的に下げる
-    if(state.threshold > zoro) state.threshold = zoro;
+    // 停止条件は変更しない（未満のとき背景色だけ変わる様子も確認できるように）
     const main = 6;
     const others = [1,2,3,4,5,1,2,3].slice(0, 9 - zoro);
     const rolls = Array(zoro).fill(main).concat(others);
@@ -874,12 +916,9 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
     if([5,6,7,8,9].includes(value)){
       state.threshold = value; saveState();
       renderDice(false); renderHistory();
-      if(state.lastZoro >= state.threshold && state.rolls.length){
-        document.body.classList.remove('theme-5','theme-6','theme-7','theme-8','theme-9');
-        document.body.classList.add('theme-' + state.lastZoro);
-      } else {
-        clearCelebration();
-      }
+      // 背景色はストップ設定によらず前回結果のまま。赤帯だけ達成条件に合わせる
+      applyBgTheme(state.rolls.length ? state.lastZoro : 0);
+      if(!(state.lastZoro >= state.threshold && state.lastZoro >= 7)) clearCelebrationEffects();
     }
   });
   $('reset-popup').addEventListener('click', event => { if(event.target === $('reset-popup')) closeDialog('reset-popup'); });
@@ -899,10 +938,10 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
   }, true);
 
   loadState(); renderAll(); setVideoFromQuery();
-  // 復元時に直前の結果が達成済みなら背景の光だけ戻す（演出は再生しない）
-  if(state.rolls.length && state.lastZoro >= state.threshold){
-    document.body.classList.add('theme-' + state.lastZoro);
-    if(state.lastZoro >= 7){
+  // 復元時も前回結果が5個以上なら背景色を戻す（ストップ設定は問わない。演出は再生しない）
+  if(state.rolls.length && state.lastZoro >= 5){
+    applyBgTheme(state.lastZoro);
+    if(state.lastZoro >= state.threshold && state.lastZoro >= 7){
       $('curtain-left').classList.add('show');
       $('curtain-right').classList.add('show');
     }
