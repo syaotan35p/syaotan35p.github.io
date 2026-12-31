@@ -358,14 +358,15 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
       <option value="AVJB47WKL64">2026/02/28　第三回（9個）</option>
       <option value="j4535kOJgLg">2026/03/31　第四回（9個）</option>
       <option value="4rjmACpiI2c">2026/05/31　第五回（9個）</option>
-      <option value="yt8KlLj8_Do" selected>2026/09/30　第六回（9個）</option>
+      <option value="yt8KlLj8_Do">2026/09/30　第六回（9個）</option>
+      <option value="L67RXEGsRnw" selected>2026/12/31（9個）</option>
     </select>
   </div>
 
   <div class="layout">
     <div class="col-main">
       <section class="video panel" aria-label="配信動画">
-        <div class="video-frame"><iframe id="youtube-frame" title="YouTube動画" src="https://www.youtube.com/embed/yt8KlLj8_Do" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+        <div class="video-frame"><iframe id="youtube-frame" title="YouTube動画" src="https://www.youtube.com/embed/L67RXEGsRnw" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
       </section>
       <section class="stats panel" aria-label="抽選回数と個数ごとの回数結果">
         <div class="stat"><span class="stat-label">抽選回数</span><span class="stat-value" id="roll-count">0</span></div>
@@ -421,7 +422,7 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
   const storageKey = `fubuki_dice9_state_${pageId}`;
   const legacyPrefix = `session_data_${pageId}`;
   const archiveStorageKey = `fubuki_dice9_archive_${pageId}`;
-  const DEFAULT_VIDEO = 'yt8KlLj8_Do';
+  const DEFAULT_VIDEO = 'L67RXEGsRnw';
   const state = { rollCount:0, counts:{5:0,6:0,7:0,8:0,9:0}, history:[], rolls:[], lastZoro:0, threshold:5, soundOn:false, diceMode:'number' };
   const $ = id => document.getElementById(id);
   const diceContainer = $('dice-container');
@@ -828,7 +829,11 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
       const queryId = new URLSearchParams(location.search).get('yt');
       const savedId = localStorage.getItem(archiveStorageKey);
       const validId = id => id && /^[\w-]{11}$/.test(id);
-      setArchiveVideo(validId(queryId) ? queryId : (validId(savedId) ? savedId : DEFAULT_VIDEO));
+      // 初期選択の動画が変わったら、以前の選択より新しい初期選択を優先する（一度だけ）
+      const defaultKey = `fubuki_dice9_archive_default_${pageId}`;
+      const defaultChanged = localStorage.getItem(defaultKey) !== DEFAULT_VIDEO;
+      if(defaultChanged) localStorage.setItem(defaultKey, DEFAULT_VIDEO);
+      setArchiveVideo(validId(queryId) ? queryId : (defaultChanged ? DEFAULT_VIDEO : (validId(savedId) ? savedId : DEFAULT_VIDEO)));
     }catch(error){ console.warn('YouTube動画IDを読み取れませんでした。', error); }
   }
   archiveSelector.addEventListener('change', event => setArchiveVideo(event.target.value));
