@@ -15,6 +15,10 @@
   color-scheme:dark;
   /* ソロライブ衣装寄り: 紺基調＋白＋金の縁取り＋マント色の赤＋水色 */
   --panel:rgba(17,33,57,.9); --panel-soft:rgba(24,44,74,.85);
+  /* テーマで色味が変わる面の色（背景色演出で上書きされる） */
+  --surface:rgba(17,33,57,.92); --surface-soft:rgba(24,44,74,.85);
+  --control-bg:rgba(10,24,44,.9); --stat-a:rgba(38,62,99,.9); --stat-b:rgba(22,40,68,.9);
+  --popup-a:#1d3559; --popup-b:#101f38;
   --line:rgba(216,178,90,.48); --gold:#c39a2e; --gold-dark:#8f6d12; --gold-bright:#f3d27a;
   --cape:#b3232f; --cape-dark:#7e1622;
   --text:#eef4ff; --muted:#b9cbe6; --accent:#7fd4ff;
@@ -64,7 +68,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
 .header h1{font-size:clamp(1.45rem,4vw,2.2rem);letter-spacing:.025em;margin:6px 0 4px;color:#ffffff;text-shadow:0 2px 14px rgba(0,0,0,.6)}
 .header .crown{color:var(--gold-bright)}
 .archive-selector-wrap{text-align:center;margin:8px 0 12px}
-.archive-selector{max-width:100%;min-height:44px;padding:8px 34px 8px 12px;color:var(--text);background:rgba(17,33,57,.92);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(2,8,20,.45)}
+.archive-selector{max-width:100%;min-height:44px;padding:8px 34px 8px 12px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(2,8,20,.45)}
 
 /* ===== レイアウト =====
    PC幅(>=1024px): 左に動画・右に盤面の2カラム（盤面sticky）
@@ -105,7 +109,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
 .stat{
   min-width:0;padding:5px 4px;border-radius:11px;
   display:flex;align-items:baseline;justify-content:center;gap:5px;
-  background:linear-gradient(180deg,rgba(38,62,99,.9),rgba(22,40,68,.9));
+  background:linear-gradient(180deg,var(--stat-a),var(--stat-b));
   border:1px solid rgba(150,180,215,.35);
 }
 .stat-label{color:var(--muted);font-size:.72rem;font-weight:700;white-space:nowrap}
@@ -129,10 +133,10 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
 .game-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:4px 0 10px}
 .game-top-right{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px}
 /* サイコロ表示スイッチ（数字 / 賽の目） */
-.dice-mode-switch{display:inline-flex;padding:3px;gap:3px;border-radius:999px;background:rgba(8,20,38,.85);border:1px solid var(--line)}
+.dice-mode-switch{display:inline-flex;padding:3px;gap:3px;border-radius:999px;background:var(--control-bg);border:1px solid var(--line)}
 .dice-mode-switch button{min-height:36px;padding:6px 14px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-weight:800;font-size:.85rem}
 .dice-mode-switch button[aria-pressed="true"]{background:linear-gradient(120deg,#ffe28a,var(--gold-bright));color:#3a2a04;box-shadow:0 3px 10px rgba(216,178,90,.4)}
-.status{font-size:.78rem;font-weight:700;color:var(--muted);background:rgba(10,24,44,.75);border:1px solid rgba(150,180,215,.4);border-radius:999px;padding:5px 10px}
+.status{font-size:.78rem;font-weight:700;color:var(--muted);background:var(--control-bg);border:1px solid rgba(150,180,215,.4);border-radius:999px;padding:5px 10px}
 .bowl{
   width:min(100%,440px);margin:0 auto;padding:clamp(30px,9vw,52px);
   border-radius:50%/46%;
@@ -212,7 +216,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
 
 .controls-row{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:8px 14px;margin:12px 0 0;white-space:nowrap}
 .dice-stop-setting{display:inline-flex;align-items:center;gap:9px;color:var(--muted);font-size:.9rem;font-weight:700}
-.dice-stop-setting select{min-height:44px;padding:8px 32px 8px 12px;color:var(--text);background:rgba(10,24,44,.9);border:1px solid var(--line);border-radius:12px}
+.dice-stop-setting select{min-height:44px;padding:8px 32px 8px 12px;color:var(--text);background:var(--control-bg);border:1px solid var(--line);border-radius:12px}
 .roll-summary{margin:0;color:var(--muted);font-size:.95rem;min-height:1.4em;font-weight:600;white-space:nowrap}
 .roll-summary strong{color:var(--text);font-size:1.15em}
 .roll-summary.achieved strong{color:#ff9aa6}
@@ -220,7 +224,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
 .btn{white-space:nowrap;border:0;border-radius:999px;padding:12px 22px;min-height:48px;font-weight:800;transition:transform .15s ease,filter .15s ease}
 .btn:active{transform:scale(.97)}
 .btn-primary{color:#3a2a04;background:linear-gradient(120deg,#ffe28a,var(--gold-bright) 45%,#d8a93c);border:1px solid rgba(143,109,18,.55);box-shadow:0 8px 22px rgba(195,154,46,.45);font-size:1.05rem;padding:12px 34px}
-.btn-secondary{color:var(--text);background:rgba(24,44,74,.9);border:1px solid rgba(150,180,215,.5)}
+.btn-secondary{color:var(--text);background:var(--surface-soft);border:1px solid rgba(150,180,215,.5)}
 .btn-danger{color:#fff;background:linear-gradient(120deg,#d63a47,var(--cape-dark))}
 .btn-sound{min-width:52px;padding:12px 14px}
 
@@ -230,7 +234,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
   .actions{
     position:fixed;left:0;right:0;bottom:0;z-index:15;margin:0;
     padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
-    background:rgba(10,22,40,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    background:var(--surface);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
     border-top:1px solid var(--line);flex-wrap:nowrap;
   }
   .actions .btn-primary{flex:1 1 auto}
@@ -254,9 +258,6 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
   .dice-stop-setting select{min-height:40px;padding:6px 26px 6px 10px}
   .roll-summary{font-size:.9rem}
   .bowl{width:min(80%,300px);padding:clamp(22px,7vw,36px)}
-  .curtain{opacity:.55}
-  /* 基本ルール(.curtain.show)が後方にあるため詳細度を上げて確実に細くする */
-  .curtain.left.show,.curtain.right.show{width:min(5vw,24px)}
   .history-list li{font-size:.78rem}
 }
 
@@ -265,7 +266,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
 .panel-heading{font-size:1rem;margin:10px 12px 6px;color:var(--text)}
 .panel-heading .sub{color:var(--muted);font-size:.78rem;font-weight:500}
 .history-list{list-style:none;margin:0;padding:5px;display:grid;gap:7px}
-.history-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:rgba(24,44,74,.75);border:1px solid rgba(150,180,215,.3);font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.85rem;color:var(--text)}
+.history-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--surface-soft);border:1px solid rgba(150,180,215,.3);font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.85rem;color:var(--text)}
 .history-list li.hit{color:#ffe9b8;font-weight:800;background:linear-gradient(90deg,rgba(96,64,14,.85),rgba(110,22,34,.85));border:1px solid rgba(216,178,90,.8)}
 .history-empty{color:var(--muted);font-size:.85rem}
 .history-meta{color:var(--muted);font:.72rem system-ui,sans-serif;white-space:nowrap}
@@ -286,10 +287,6 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold-bright);o
 }
 .celebrate-banner .banner-crown{display:block;font-size:1.6em;line-height:1.1}
 .celebrate-banner.show{opacity:1;transform:translate(-50%,0) scale(1)}
-.curtain{position:fixed;top:0;bottom:0;width:0;z-index:39;pointer-events:none;transition:width .7s cubic-bezier(.6,0,.3,1)}
-.curtain.left{left:0;background:linear-gradient(90deg,var(--cape-dark),var(--cape) 75%,rgba(179,35,47,0))}
-.curtain.right{right:0;background:linear-gradient(-90deg,var(--cape-dark),var(--cape) 75%,rgba(179,35,47,0))}
-.curtain.show{width:min(14vw,150px)}
 
 /* 背景の光（達成時のみ） */
 body::before,body::after{content:"";position:fixed;inset:-30%;pointer-events:none;z-index:0;opacity:0;transition:opacity .55s ease}
@@ -306,18 +303,70 @@ body::after{
   animation:lightSweep 7s linear infinite;
 }
 body[class*="theme-"]::before,body[class*="theme-"]::after{opacity:1}
-body.theme-5{--glow-1:rgba(255,180,40,.45);--glow-2:rgba(255,214,110,.4);--glow-3:rgba(216,160,40,.22);--ray:rgba(255,205,90,.35)}
-body.theme-6{--glow-1:rgba(30,140,255,.4);--glow-2:rgba(90,200,255,.38);--glow-3:rgba(20,100,230,.2);--ray:rgba(120,210,255,.38)}
-body.theme-7{--glow-1:rgba(216,160,40,.42);--glow-2:rgba(200,40,60,.34);--glow-3:rgba(80,180,240,.2);--ray:rgba(243,210,122,.4)}
-body.theme-8{--glow-1:rgba(220,50,70,.42);--glow-2:rgba(255,130,90,.36);--glow-3:rgba(216,160,40,.24);--ray:rgba(255,160,120,.42)}
-body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3:rgba(220,50,70,.3);--ray:rgba(255,255,255,.55)}
+body[class*="theme-"] .eyebrow{color:#ffffff;text-shadow:0 1px 10px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.6)}
+/* 背景色テーマ: 地色グラデーションごと変える（次に振るまで保持。
+   ストップ設定未満でも背景色だけは反映する。7以上は段階的に派手に） */
+body.theme-5{ /* 金・琥珀 */
+  background:#4a3208;
+  --bg-gradient:radial-gradient(ellipse at 50% -10%,#e0a83a 0%,#a87414 45%,#5f420c 100%);
+  --bg-overlay:rgba(40,24,2,.05);
+  --panel:rgba(74,50,10,.84); --panel-soft:rgba(96,66,16,.82);
+  --surface:rgba(74,50,10,.92); --surface-soft:rgba(110,76,18,.88);
+  --control-bg:rgba(56,38,6,.9); --stat-a:rgba(128,90,20,.92); --stat-b:rgba(92,62,12,.92);
+  --popup-a:#6b4d10; --popup-b:#3d2a06; --muted:#ffe3ae; --line:rgba(255,214,120,.6);
+  --glow-1:rgba(255,190,60,.55);--glow-2:rgba(255,224,140,.5);--glow-3:rgba(230,170,50,.35);--ray:rgba(255,214,110,.5);
+}
+body.theme-6{ /* 青・狐火 */
+  background:#0a2f63;
+  --bg-gradient:radial-gradient(ellipse at 50% -10%,#2f8bf0 0%,#1460b8 45%,#0b3a78 100%);
+  --bg-overlay:rgba(2,16,40,.05);
+  --panel:rgba(10,47,99,.84); --panel-soft:rgba(16,66,128,.82);
+  --surface:rgba(10,47,99,.92); --surface-soft:rgba(22,80,150,.88);
+  --control-bg:rgba(6,34,74,.9); --stat-a:rgba(28,96,176,.92); --stat-b:rgba(16,66,128,.92);
+  --popup-a:#124a8c; --popup-b:#082c58; --muted:#c4e4ff; --line:rgba(140,205,255,.6);
+  --glow-1:rgba(60,170,255,.55);--glow-2:rgba(130,225,255,.5);--glow-3:rgba(40,130,240,.35);--ray:rgba(150,220,255,.55);
+}
+body.theme-7{ /* マント色の深紅＋金 */
+  background:#570d1a;
+  --bg-gradient:radial-gradient(ellipse at 50% -10%,#d63a4c 0%,#a01a2c 45%,#660f1f 100%);
+  --bg-overlay:rgba(40,2,10,.04);
+  --panel:rgba(87,13,26,.85); --panel-soft:rgba(120,22,38,.83);
+  --surface:rgba(87,13,26,.93); --surface-soft:rgba(140,28,46,.89);
+  --control-bg:rgba(64,8,18,.9); --stat-a:rgba(160,34,54,.92); --stat-b:rgba(114,20,36,.92);
+  --popup-a:#8c1626; --popup-b:#4d0a16; --muted:#ffd2c2; --line:rgba(255,200,130,.65);
+  --glow-1:rgba(255,220,140,.6);--glow-2:rgba(255,90,110,.5);--glow-3:rgba(255,180,80,.4);--ray:rgba(255,220,140,.65);
+}
+body.theme-8{ /* 赤橙・明るくゆっくり脈打つ */
+  background:#7e2a0c;
+  --bg-gradient:radial-gradient(ellipse at 50% -10%,#f08a3c 0%,#c94f12 45%,#7e2a0c 100%);
+  --bg-overlay:rgba(46,18,2,.04);
+  --panel:rgba(122,44,14,.86); --panel-soft:rgba(150,58,18,.84);
+  --surface:rgba(122,44,14,.94); --surface-soft:rgba(172,72,24,.9);
+  --control-bg:rgba(96,34,10,.92); --stat-a:rgba(196,82,26,.94); --stat-b:rgba(150,58,18,.94);
+  --popup-a:#b44e14; --popup-b:#5f2408; --muted:#ffe6c8; --line:rgba(255,214,150,.7);
+  --glow-1:rgba(255,150,70,.65);--glow-2:rgba(255,205,140,.55);--glow-3:rgba(240,100,60,.45);--ray:rgba(255,210,150,.7);
+}
+body.theme-9{ /* 金白＋多色発光・色味がゆっくり巡る */
+  background:#6e5410;
+  --bg-gradient:radial-gradient(ellipse at 50% -10%,#ffe9a8 0%,#e8b93e 45%,#9a7414 100%);
+  --bg-overlay:rgba(40,30,2,.04);
+  --panel:rgba(110,82,16,.86); --panel-soft:rgba(138,104,22,.84);
+  --surface:rgba(110,82,16,.94); --surface-soft:rgba(164,126,30,.9);
+  --control-bg:rgba(88,64,10,.92); --stat-a:rgba(188,144,36,.94); --stat-b:rgba(138,104,22,.94);
+  --popup-a:#a37e22; --popup-b:#5f4712; --muted:#fff3d0; --line:rgba(255,236,170,.8);
+  --glow-1:rgba(255,224,130,.7);--glow-2:rgba(140,220,255,.55);--glow-3:rgba(255,150,200,.5);--ray:rgba(255,255,255,.8);
+}
+body.theme-8 .bg-layer{animation:bgPulse 2.6s ease-in-out infinite alternate}
+body.theme-9 .bg-layer{animation:bgCycle 9s ease-in-out infinite alternate}
+@keyframes bgPulse{from{filter:brightness(.96) saturate(1)}to{filter:brightness(1.1) saturate(1.15)}}
+@keyframes bgCycle{from{filter:brightness(1) saturate(1.05) hue-rotate(-14deg)}to{filter:brightness(1.08) saturate(1.2) hue-rotate(18deg)}}
 @keyframes glowDrift{0%{transform:translate3d(-5%,-2%,0) scale(.96)}100%{transform:translate3d(5%,-1%,0) scale(1.1)}}
 @keyframes lightSweep{0%{transform:translate3d(-18%,-8%,0) rotate(-7deg)}100%{transform:translate3d(18%,8%,0) rotate(-7deg)}}
 
 /* ===== ポップアップ ===== */
 .popup{display:none;position:fixed;z-index:30;inset:0;padding:18px;align-items:center;justify-content:center;background:rgba(4,10,22,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
 .popup.open{display:flex}
-.popup-card{width:min(100%,410px);padding:26px 22px;text-align:center;background:linear-gradient(160deg,#1d3559,#101f38);border:2px solid var(--line);border-radius:24px;box-shadow:0 25px 80px rgba(0,0,0,.6);animation:popIn .2s ease-out;color:var(--text)}
+.popup-card{width:min(100%,410px);padding:26px 22px;text-align:center;background:linear-gradient(160deg,var(--popup-a),var(--popup-b));border:2px solid var(--line);border-radius:24px;box-shadow:0 25px 80px rgba(0,0,0,.6);animation:popIn .2s ease-out;color:var(--text)}
 .popup-card h2{margin:0 0 10px;font-size:1.35rem}
 .popup-card p{color:var(--muted);line-height:1.65;margin:0 0 20px;white-space:pre-line;font-weight:600}
 @keyframes popIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -328,6 +377,7 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   body::before,body::after{animation:none!important}
+  .bg-layer{animation:none!important} /* 背景色は反映するが脈動・色巡りは止める */
   .die.highlight{transform:scale(1.08)} /* 動きなしでも拡大で判別できるように */
   .die.rolling,.die.highlight.rolling{animation:none!important} /* 回転も止める（PC幅） */
 }
@@ -339,7 +389,6 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
   .die.highlight{animation:highlightPulse .85s ease-in-out infinite alternate!important;animation-duration:.85s!important;animation-iteration-count:infinite!important}
   .die.highlight.rolling{animation:diceSpin .5s ease-out,highlightPulse .85s ease-in-out .5s infinite alternate!important;animation-duration:.5s,.85s!important;animation-iteration-count:1,infinite!important}
   .celebrate-banner{transition:opacity .35s ease,transform .45s cubic-bezier(.2,1.4,.4,1)!important;transition-duration:.35s,.45s!important}
-  .curtain{transition:width .7s cubic-bezier(.6,0,.3,1)!important;transition-duration:.7s!important}
 }
 </style>
 </head>
@@ -408,8 +457,6 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
 
 
 <canvas id="fx-canvas" aria-hidden="true"></canvas>
-<div class="curtain left" id="curtain-left" aria-hidden="true"></div>
-<div class="curtain right" id="curtain-right" aria-hidden="true"></div>
 <div class="celebrate-banner" id="celebrate-banner" aria-hidden="true"></div>
 
 <div class="popup" id="result-popup" role="dialog" aria-modal="true" aria-labelledby="result-title" aria-describedby="popup-message"><div class="popup-card"><h2 id="result-title">🎉 ゾロ目達成！</h2><p id="popup-message"></p><div class="popup-actions"><button class="btn btn-primary" id="result-ok" type="button">OK</button></div></div></div>
@@ -519,12 +566,14 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => banner.classList.remove('show'), zoro >= 9 ? 4200 : 3000);
   }
-  function celebrate(zoro){
+  /* 背景色テーマだけはストップ設定を無視して反映し、次に振るまで保持する。
+     4個以下で通常の紺に戻る。バナー・粒子・反転・ファンファーレは達成時のみ。 */
+  function applyBgTheme(zoro){
     document.body.classList.remove('theme-5','theme-6','theme-7','theme-8','theme-9');
-    document.body.classList.add('theme-' + zoro);
-    const curtains = zoro >= 7;
-    $('curtain-left').classList.toggle('show', curtains);
-    $('curtain-right').classList.toggle('show', curtains);
+    if(zoro >= 5) document.body.classList.add('theme-' + zoro);
+  }
+  function celebrate(zoro){
+    applyBgTheme(zoro);
     if(zoro >= 7) showBanner(zoro);
     else { clearTimeout(bannerTimer); $('celebrate-banner').classList.remove('show'); }
     // 動きを減らす設定では粒子演出を出さない。ただしスマホ幅では回転と同じ例外で出す
@@ -539,11 +588,13 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
     else if(zoro >= 9){ spawnConfetti(n(340), [...golds,'#d63a47','#ff8a3c','#1e8fe0','#e754a8']); spawnFoxfire(n(50)); }
     startFx();
   }
-  function clearCelebration(){
-    document.body.classList.remove('theme-5','theme-6','theme-7','theme-8','theme-9');
-    $('curtain-left').classList.remove('show');
-    $('curtain-right').classList.remove('show');
+  function clearCelebrationEffects(){
+    clearTimeout(bannerTimer);
     $('celebrate-banner').classList.remove('show');
+  }
+  function clearCelebration(){
+    applyBgTheme(0);
+    clearCelebrationEffects();
   }
 
   /* ===== 効果音（初期オフ） =====
@@ -760,7 +811,9 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
       playFanfare(state.lastZoro);
       openPopup(state.lastZoro + '個ゾロ目達成！\n' + rolls.join('・'));
     } else {
-      clearCelebration();
+      // ストップ設定未満でも背景色だけは反映（4個以下なら通常色に戻る）
+      clearCelebrationEffects();
+      applyBgTheme(state.lastZoro);
     }
   }
   function rollDice(){
@@ -862,12 +915,9 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
     if([5,6,7,8,9].includes(value)){
       state.threshold = value; saveState();
       renderDice(false); renderHistory();
-      if(state.lastZoro >= state.threshold && state.rolls.length){
-        document.body.classList.remove('theme-5','theme-6','theme-7','theme-8','theme-9');
-        document.body.classList.add('theme-' + state.lastZoro);
-      } else {
-        clearCelebration();
-      }
+      // 背景色はストップ設定によらず前回結果のまま
+      applyBgTheme(state.rolls.length ? state.lastZoro : 0);
+      if(!(state.lastZoro >= state.threshold && state.lastZoro >= 7)) clearCelebrationEffects();
     }
   });
   $('reset-popup').addEventListener('click', event => { if(event.target === $('reset-popup')) closeDialog('reset-popup'); });
@@ -887,13 +937,9 @@ body.theme-9{--glow-1:rgba(255,200,70,.48);--glow-2:rgba(90,200,255,.4);--glow-3
   }, true);
 
   loadState(); renderAll(); setVideoFromQuery();
-  // 復元時に直前の結果が達成済みなら背景の光だけ戻す（演出は再生しない）
-  if(state.rolls.length && state.lastZoro >= state.threshold){
-    document.body.classList.add('theme-' + state.lastZoro);
-    if(state.lastZoro >= 7){
-      $('curtain-left').classList.add('show');
-      $('curtain-right').classList.add('show');
-    }
+  // 復元時も前回結果が5個以上なら背景色を戻す（ストップ設定は問わない。演出は再生しない）
+  if(state.rolls.length && state.lastZoro >= 5){
+    applyBgTheme(state.lastZoro);
   }
 })();
 </script>
